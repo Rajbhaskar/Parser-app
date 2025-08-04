@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel File Parser - Modern AI Parser</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --glass-bg: rgba(255, 255, 255, 0.25);
+            --glass-border: rgba(255, 255, 255, 0.18);
+            --shadow-light: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            --shadow-heavy: 0 15px 35px rgba(0, 0, 0, 0.1);
+            --text-primary: #2d3748;
+            --text-secondary: #4a5568;
+            --border-radius: 20px;
+            --border-radius-sm: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--primary-gradient);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+        
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+        
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 40px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-light);
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+        }
+        
+        .container:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-heavy);
+        }
+        
+        .upload-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .file-upload-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 25px;
+        }
+        
+        .file-upload-area {
+            border: 3px dashed rgba(255, 255, 255, 0.4);
+            border-radius: var(--border-radius-sm);
+            padding: 60px 40px;
+            background: rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            min-width: 400px;
+        }
+        
+        .file-upload-area:hover,
+        .file-upload-area.dragover {
+            border-color: rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.02);
+        }
+        
+        .file-upload-content {
+            color: white;
+        }
+        
+        .file-upload-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+        
+        .file-upload-text {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .file-upload-subtext {
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+        
+        #excelFile {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .selected-file {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: var(--border-radius-sm);
+            color: white;
+            display: none;
+        }
+        
+        .upload-btn-container {
+            margin-top: 25px;
+        }
+        
+        #uploadBtn {
+            background: var(--success-gradient);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            min-width: 200px;
+        }
+        
+        #uploadBtn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        #uploadBtn:disabled {
+            background: rgba(255, 255, 255, 0.3);
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .message-container {
+            margin: 20px 0;
+        }
+        
+        #errorMsg {
+            background: rgba(244, 67, 54, 0.1);
+            border: 1px solid rgba(244, 67, 54, 0.3);
+            color: #f44336;
+            padding: 16px;
+            border-radius: var(--border-radius-sm);
+            display: none;
+            backdrop-filter: blur(10px);
+        }
+        
+        .success-msg {
+            background: rgba(76, 175, 80, 0.1);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+            color: #4caf50;
+            padding: 16px;
+            border-radius: var(--border-radius-sm);
+            backdrop-filter: blur(10px);
+        }
+        
+        .file-info {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: var(--border-radius-sm);
+            margin: 25px 0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .file-info h3 {
+            color: white;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .info-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: var(--border-radius-sm);
+            text-align: center;
+        }
+        
+        .info-label {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: white;
+        }
+        
+        #tableContainer {
+            margin-top: 30px;
+            overflow-x: auto;
+            border-radius: var(--border-radius-sm);
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--border-radius-sm);
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        th, td {
+            padding: 15px 20px;
+            text-align: left;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        
+        th {
+            background: var(--primary-gradient);
+            color: white;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        td {
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+        
+        tbody tr:nth-child(even) {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+        
+        tbody tr:hover {
+            background-color: rgba(102, 126, 234, 0.1);
+            transform: scale(1.01);
+            transition: all 0.2s ease;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: white;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .loading-spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .container {
+                padding: 25px;
+                margin: 10px;
+            }
+            
+            .file-upload-area {
+                min-width: auto;
+                padding: 40px 20px;
+            }
+            
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- Header Section -->
+        <div class="header">
+            <h1><i class="fas fa-file-excel"></i> Excel Parser AI</h1>
+            <p>Intelligent Excel file processing with automatic data type detection</p>
+        </div>
+
+        <!-- Upload Container -->
+        <div class="container fade-in">
+            <div class="upload-section">
+                <div class="file-upload-container">
+                    <div class="file-upload-area" onclick="document.getElementById('excelFile').click()">
+                        <div class="file-upload-content">
+                            <div class="file-upload-icon">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                            </div>
+                            <div class="file-upload-text">Drop your Excel file here</div>
+                            <div class="file-upload-subtext">or click to browse (.xlsx, .xls files)</div>
+                        </div>
+                    </div>
+                    <input type="file" id="excelFile" accept=".xlsx,.xls" />
+                    <div class="selected-file" id="selectedFile">
+                        <i class="fas fa-file-excel"></i>
+                        <span id="fileName"></span>
+                        <span id="fileSize"></span>
+                    </div>
+                </div>
+                
+                <div class="upload-btn-container">
+                    <button id="uploadBtn">
+                        <i class="fas fa-upload"></i>
+                        Upload & Parse
+                    </button>
+                </div>
+            </div>
+            
+            <div class="message-container">
+                <div id="errorMsg"></div>
+            </div>
+        </div>
+
+        <!-- Results Container -->
+        <div id="tableContainer"></div>
+    </div>
+
+    <script>
+        // Modern UI enhancements
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInput = document.getElementById('excelFile');
+            const uploadArea = document.querySelector('.file-upload-area');
+            const selectedFileDiv = document.getElementById('selectedFile');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+
+            // File input change handler
+            fileInput.addEventListener('change', function(e) {
+                handleFileSelect(e.target.files[0]);
+            });
+
+            // Drag and drop functionality
+            uploadArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+
+            uploadArea.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+            });
+
+            uploadArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    fileInput.files = files;
+                    handleFileSelect(files[0]);
+                }
+            });
+
+            function handleFileSelect(file) {
+                if (file) {
+                    fileName.textContent = file.name;
+                    fileSize.textContent = formatFileSize(file.size);
+                    selectedFileDiv.style.display = 'block';
+                    uploadArea.classList.add('pulse');
+                    setTimeout(() => uploadArea.classList.remove('pulse'), 1000);
+                } else {
+                    selectedFileDiv.style.display = 'none';
+                }
+            }
+
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+        });
+
+        // Test server connectivity function
+        async function testServerConnection() {
+            try {
+                console.log('Testing server connection...');
+                const response = await fetch('/health');
+                console.log('Health check response:', response.status, response.statusText);
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('Health check data:', data);
+                    return true;
+                }
+                return false;
+            } catch (error) {
+                console.error('Server connection test failed:', error);
+                return false;
+            }
+        }
+        
+        // 1. On button click, get the selected file from #excelFile
+        document.getElementById('uploadBtn').addEventListener('click', async function() {
+            const file = document.getElementById('excelFile').files[0];
+            const uploadBtn = document.getElementById('uploadBtn');
+            const tableContainer = document.getElementById('tableContainer');
+            const errorMsg = document.getElementById('errorMsg');
+            
+            // Clear previous results
+            errorMsg.style.display = 'none';
+            tableContainer.innerHTML = '';
+            
+            // Validate file selection
+            if (!file) {
+                showError('Please select an Excel file first.');
+                return;
+            }
+
+            // UI Enhancement: Show "Uploading..." and disable button during upload
+            uploadBtn.innerHTML = '<div class="loading-spinner"></div> Uploading...';
+            uploadBtn.disabled = true;
+            tableContainer.innerHTML = '<div class="container"><div class="loading"><div class="loading-spinner"></div>Testing connection...</div></div>';
+
+            // First test server connectivity
+            const serverConnected = await testServerConnection();
+            if (!serverConnected) {
+                showError('Cannot connect to server. Is the Flask app running on port 5000?');
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '<i class="fas fa-upload"></i> Upload & Parse';
+                tableContainer.innerHTML = '';
+                return;
+            }
+            
+            tableContainer.innerHTML = '<div class="container"><div class="loading"><div class="loading-spinner"></div>Processing file...</div></div>';
+
+            try {
+                // 2. Send it via fetch() as multipart/form-data POST to /upload
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                // 3. When the server responds with JSON, parse it
+                const result = await response.json();
+
+                if (response.ok) {
+                    // UI Enhancement: Hide table if no data is returned
+                    if (result.data && result.data.length > 0) {
+                        // 4. Dynamically generate an HTML table and append it inside #tableContainer
+                        generateAndAppendTable(result);
+                    } else {
+                        tableContainer.innerHTML = '<div class="loading">No data available after cleaning.</div>';
+                    }
+                } else {
+                    // 5. If error occurs, show the message inside #errorMsg
+                    showError(result.error || 'An error occurred while processing the file.');
+                    // UI Enhancement: Show alert for server response failure
+                    alert('Upload failed: ' + (result.error || 'Server error occurred'));
+                }
+
+            } catch (error) {
+                // 5. If error occurs, show the message inside #errorMsg
+                console.error('Upload error details:', error);
+                console.error('Error name:', error.name);
+                console.error('Error message:', error.message);
+                showError('Failed to upload file. Error: ' + error.message);
+                // UI Enhancement: Show alert for connection/network failure
+                alert('Network error: ' + error.message + '. Please check console for details.');
+            } finally {
+                // UI Enhancement: Re-enable button and restore text after upload completes
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '<i class="fas fa-upload"></i> Upload & Parse';
+            }
+        });
+
+        // Helper function to show errors in #errorMsg
+        function showError(message) {
+            const errorMsg = document.getElementById('errorMsg');
+            errorMsg.textContent = message;
+            errorMsg.style.display = 'block';
+        }
+
+        // Function to dynamically generate modern results display
+        function generateAndAppendTable(result) {
+            const tableContainer = document.getElementById('tableContainer');
+            
+            // Create results container with modern design
+            const resultsContainer = document.createElement('div');
+            resultsContainer.className = 'container fade-in';
+            
+            // Success message
+            const successDiv = document.createElement('div');
+            successDiv.className = 'success-msg';
+            successDiv.innerHTML = `<i class="fas fa-check-circle"></i> ${result.message}`;
+            resultsContainer.appendChild(successDiv);
+
+            // File info with modern cards
+            if (result.file_info) {
+                const infoDiv = document.createElement('div');
+                infoDiv.className = 'file-info';
+                
+                const infoHeader = document.createElement('h3');
+                infoHeader.innerHTML = '<i class="fas fa-info-circle"></i> Processing Results';
+                infoDiv.appendChild(infoHeader);
+                
+                const infoGrid = document.createElement('div');
+                infoGrid.className = 'info-grid';
+                
+                const infoItems = [
+                    { label: 'Filename', value: result.file_info.filename, icon: 'fas fa-file' },
+                    { label: 'Original Rows', value: result.file_info.original_rows, icon: 'fas fa-list' },
+                    { label: 'Final Rows', value: result.file_info.final_rows || result.file_info.cleaned_rows, icon: 'fas fa-check' },
+                    { label: 'Rows Removed', value: result.file_info.rows_removed, icon: 'fas fa-trash' },
+                    { label: 'Columns', value: result.file_info.columns, icon: 'fas fa-columns' }
+                ];
+                
+                infoItems.forEach(item => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'info-item';
+                    itemDiv.innerHTML = `
+                        <div class="info-label"><i class="${item.icon}"></i> ${item.label}</div>
+                        <div class="info-value">${item.value}</div>
+                    `;
+                    infoGrid.appendChild(itemDiv);
+                });
+                
+                infoDiv.appendChild(infoGrid);
+                resultsContainer.appendChild(infoDiv);
+            }
+
+            // Data table with modern styling
+            if (result.data && result.data.length > 0) {
+                const tableWrapper = document.createElement('div');
+                tableWrapper.innerHTML = `
+                    <div style="margin-bottom: 15px; color: white;">
+                        <h3><i class="fas fa-table"></i> Parsed Data (${result.data.length} rows)</h3>
+                    </div>
+                `;
+                
+                const table = document.createElement('table');
+                
+                // Create header
+                const thead = document.createElement('thead');
+                const headerRow = document.createElement('tr');
+                const columnNames = Object.keys(result.data[0]);
+                
+                columnNames.forEach(columnName => {
+                    const th = document.createElement('th');
+                    th.textContent = columnName.replace(/_/g, ' ').toUpperCase();
+                    headerRow.appendChild(th);
+                });
+                
+                thead.appendChild(headerRow);
+                table.appendChild(thead);
+
+                // Create body
+                const tbody = document.createElement('tbody');
+                result.data.forEach((item, index) => {
+                    const tr = document.createElement('tr');
+                    tr.style.animationDelay = `${index * 0.05}s`;
+                    tr.className = 'fade-in';
+                    
+                    columnNames.forEach(columnName => {
+                        const td = document.createElement('td');
+                        const value = item[columnName];
+                        
+                        // Add special formatting for different data types
+                        if (value === null || value === undefined) {
+                            td.innerHTML = '<span style="color: #999; font-style: italic;">null</span>';
+                        } else if (typeof value === 'number') {
+                            td.style.textAlign = 'right';
+                            td.style.fontWeight = '500';
+                            td.textContent = value.toLocaleString();
+                        } else {
+                            td.textContent = value;
+                        }
+                        
+                        tr.appendChild(td);
+                    });
+                    tbody.appendChild(tr);
+                });
+                
+                table.appendChild(tbody);
+                tableWrapper.appendChild(table);
+                resultsContainer.appendChild(tableWrapper);
+            }
+            
+            // Clear and add results
+            tableContainer.innerHTML = '';
+            tableContainer.appendChild(resultsContainer);
+        }
+    </script>
+</body>
+</html> 

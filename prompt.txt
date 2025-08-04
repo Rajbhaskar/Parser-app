@@ -1,0 +1,59 @@
+Create a Python backend using Flask. 
+Install these libraries: flask, flask-cors, pandas, openpyxl.
+Initialize Flask app with CORS enabled for all origins. 
+Set up a POST endpoint at /upload that accepts 
+Excel file uploads using multipart/form-data.
+
+Structure:
+- app.py (Flask app)
+- /uploads folder to temporarily store uploaded files
+
+
+In the /upload route of app.py:
+
+1. Accept the uploaded Excel file using request.files.
+2. Save the file temporarily in /uploads.
+3. Use pandas.read_excel to read the file.
+4. Clean the DataFrame:
+   - Drop rows with missing Name or Salary
+   - Convert Joining Date to datetime format
+   - Convert Salary to integer
+5. Convert the cleaned DataFrame to JSON using df.to_dict(orient="records")
+6. Return the JSON as a response.
+
+Make sure to handle file errors gracefully.
+
+
+Create a basic HTML page with:
+- <input type="file" id="excelFile" />
+- <button id="uploadBtn">Upload</button>
+- <div id="tableContainer"> (to display parsed data as table)
+- <div id="errorMsg"> (to show errors)
+
+Include a <script> tag to handle file upload via JavaScript.
+No frontend frameworks, only plain JS, HTML, CSS.
+
+
+In the JavaScript section:
+
+1. On button click, get the selected file from #excelFile.
+2. Send it via fetch() as multipart/form-data POST to http://localhost:5000/upload.
+3. When the server responds with JSON, parse it.
+4. Dynamically generate an HTML table and append it inside #tableContainer.
+5. If error occurs, show the message inside #errorMsg.
+
+
+In the JS fetch() success handler:
+
+1. Use Object.keys(json[0]) to create <thead> with column names.
+2. For each item in the JSON array, create a <tr> with <td>s for each field.
+3. Append the table inside #tableContainer.
+4. Style the table with CSS: borders, padding, alternate row colors.
+
+
+Enhance UI experience:
+
+- Show "Uploading..." while the file is being processed.
+- Disable the upload button during upload.
+- Show an alert or error box if server response fails.
+- Hide the table if no data is returned.
